@@ -95,6 +95,92 @@ If the build folder was configured with another generator/compiler:
 Remove-Item -Recurse -Force build
 ```
 
+## Build a portable Windows EXE (MinGW-w64 / MSYS2 UCRT64)
+
+This guide creates a Windows build that can be copied to another PC without installing Raylib, CMake, or a compiler. The recommended method below statically links the MinGW C++ runtime. Windows system libraries are still supplied by Windows itself.
+
+### 1. Build with the UCRT64 terminal
+
+Install MSYS2 and use the **MSYS2 UCRT64** terminal. Install the build tools:
+
+```bash
+pacman -Syu
+pacman -S --needed mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+```
+
+Open the project directory in the UCRT64 terminal. Make sure Raylib 6.2 is available in `third_party/raylib-6.2` (see the Raylib section above), then configure and build:
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 4
+```
+
+The executable should be:
+
+```text
+build/ZombieSurvivalFPS.exe
+```
+
+The Windows MinGW build is configured to use `-static -static-libgcc -static-libstdc++` so common MinGW runtime DLLs do not need to be distributed alongside the game.
+
+### 2. Check the EXE dependencies
+
+In the UCRT64 terminal, run:
+
+```bash
+objdump -p build/ZombieSurvivalFPS.exe | grep "DLL Name"
+```
+
+Ideally, the output should list only Windows system DLLs (for example, `KERNEL32.dll`, `USER32.dll`, `GDI32.dll`, and similar). If you see MinGW runtime DLLs such as `libstdc++-6.dll`, `libgcc_s_seh-1.dll`, or `libwinpthread-1.dll`, the executable is not fully self-contained: either rebuild and check the static link options, or copy the exact required DLLs from `C:\msys64\ucrt64\bin` into the portable folder.
+
+Do not copy every DLL from the MSYS2 `bin` directory. Include only DLLs reported as required by the executable, and check their transitive dependencies too.
+
+### 3. Prepare the portable folder
+
+From Windows PowerShell, in the project root:
+
+```powershell
+New-Item -ItemType Directory -Force portable\ZombieSurvivalFPS | Out-Null
+Copy-Item build\ZombieSurvivalFPS.exe portable\ZombieSurvivalFPS\
+Copy-Item README.md portable\ZombieSurvivalFPS\
+```
+
+If the game later uses external files in `assets`, copy that folder too:
+
+```powershell
+if (Test-Path assets) {
+    Copy-Item assets portable\ZombieSurvivalFPS\assets -Recurse -Force
+}
+```
+
+The current prototype generates its visuals and audio procedurally and does not require external game assets. The game may create `savegame.dat` when the player saves; keep that file beside the EXE if you want to carry the save to another PC.
+
+Expected package:
+
+```text
+portable/
+└── ZombieSurvivalFPS/
+    ├── ZombieSurvivalFPS.exe
+    ├── README.md
+    └── savegame.dat       (optional; created by the game)
+```
+
+### 4. Test on another Windows PC
+
+1. Copy the `ZombieSurvivalFPS` folder to a USB drive or another PC.
+2. Run `ZombieSurvivalFPS.exe`.
+3. Test the game, audio, keyboard/mouse controls, and save/load.
+4. If Windows reports a missing DLL, identify the missing dependency and add only that DLL from the same MSYS2 UCRT64 toolchain used to build the EXE.
+
+For a release ZIP, compress the **contents of `portable`**, not the source project or the `build` directory.
+
+### Notes
+
+- This procedure targets **64-bit Windows** and the MSYS2 **UCRT64 MinGW-w64** compiler.
+- A portable EXE built with MinGW is not automatically portable to Linux; create a separate Linux build.
+- Test the package on a clean Windows PC or Windows Sandbox before publishing. Static linking reduces runtime DLL requirements but does not replace testing.
+- If building with MSVC instead, this MinGW static-link configuration does not apply; an MSVC build may require the matching Microsoft Visual C++ Redistributable.
+
 ## Linux build
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
