@@ -24,6 +24,63 @@ C++17 + raylib 6.2, Windows and Linux source project.
 - Quit confirmation: Y quit, N or ESC cancel.
 - Main menu: 1 Survival, 2 Endless, 3 Mission, F9 Load.
 
+## Download and install Raylib 6.2
+
+This project uses **Raylib 6.2**. Download the official Raylib 6.2 source package from:
+
+- [Raylib 6.2 — official GitHub release](https://github.com/raysan5/raylib/releases/tag/6.2)
+- [Raylib source repository](https://github.com/raysan5/raylib)
+
+### Add Raylib to `third_party/raylib-6.2`
+
+1. Download the Raylib **6.2 source code** from the official release page. Use the release archive (`Source code (zip)`) or clone the repository at tag `6.2`.
+2. Extract the downloaded archive.
+3. In the ZombieSurvivalFPS project root, create this folder structure:
+
+   ```text
+   ZombieSurvivalFPS/
+   ├── CMakeLists.txt
+   ├── README.md
+   ├── src/
+   ├── assets/
+   └── third_party/
+       └── raylib-6.2/
+           ├── CMakeLists.txt
+           ├── src/
+           ├── projects/
+           └── ...
+   ```
+
+4. Copy the **contents** of the extracted Raylib 6.2 source folder into `third_party/raylib-6.2`. Make sure `CMakeLists.txt` is directly inside `third_party/raylib-6.2`, not one folder deeper.
+5. Configure and build the game using the commands below.
+
+The expected path is:
+
+```text
+ZombieSurvivalFPS/third_party/raylib-6.2/CMakeLists.txt
+```
+
+**Important:** Do not leave the extracted directory nested one level too deep (for example, `third_party/raylib-6.2/raylib-6.2/CMakeLists.txt`). The project CMake file looks specifically for `third_party/raylib-6.2`.
+
+### Alternative: clone Raylib directly with Git
+
+Run these commands from the ZombieSurvivalFPS project root:
+
+```bash
+mkdir -p third_party
+git clone --depth 1 --branch 6.2 https://github.com/raysan5/raylib.git third_party/raylib-6.2
+```
+
+On Windows PowerShell, the same Git command works after Git is installed:
+
+```powershell
+New-Item -ItemType Directory -Force third_party | Out-Null
+git clone --depth 1 --branch 6.2 https://github.com/raysan5/raylib.git third_party/raylib-6.2
+```
+
+If you do not add the local folder, CMake can try to download Raylib 6.2 automatically through FetchContent, so an internet connection is required during configuration.
+
+
 ## Windows PowerShell build
 Keep `third_party/raylib-6.2` in the project root.
 
